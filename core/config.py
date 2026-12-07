@@ -3,11 +3,17 @@ import json, os, sys
 from pathlib import Path
 
 APP_NAME = "Neo Studio"
-VERSION = "2.2.0"
+VERSION = "2.2.1"
 FROZEN = getattr(sys, "frozen", False)
 
 def app_dir() -> Path:
-    return Path(sys.executable).parent if FROZEN else Path(__file__).resolve().parent.parent
+    if not FROZEN:
+        return Path(__file__).resolve().parent.parent
+    if sys.platform == "darwin":
+        # A macOS .app bundle may be read-only (especially from /Applications).
+        # Keep databases, settings, browser downloads and sessions in user space.
+        return Path.home() / "Library" / "Application Support" / APP_NAME
+    return Path(sys.executable).resolve().parent
 
 ROOT = app_dir()
 RES = Path(getattr(sys, "_MEIPASS", ROOT)) if FROZEN else ROOT
