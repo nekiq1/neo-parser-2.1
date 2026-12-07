@@ -1,0 +1,59 @@
+name: Build Neo Studio (Windows x64)
+on:
+  push:
+    branches: [main, "neo/lead-studio-parity"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install "pyinstaller>=6.10,<7" pyinstaller-hooks-contrib
+      - name: Build portable app
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onedir --windowed `
+            --name "Neo Studio" `
+            --add-data "static;static" `
+            --add-data "assets;assets" `
+            --collect-all playwright `
+            --collect-all webview `
+            --collect-all telethon `
+            --hidden-import="playwright.async_api" `
+            --hidden-import="playwright.sync_api" `
+            --hidden-import="telethon.sync" `
+            --exclude-module tkinter `
+            --exclude-module pytest `
+            --exclude-module unittest `
+            --exclude-module pydoc `
+            --exclude-module IPython `
+            --exclude-module matplotlib `
+            --exclude-module numpy `
+            --exclude-module pandas `
+            --exclude-module webview.platforms.android `
+            app.py
+          Copy-Item "Start Neo Studio.bat" "dist/Neo Studio/"
+          Copy-Item "README.md" "dist/Neo Studio/"
+          Copy-Item "requirements.txt" "dist/Neo Studio/"
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          & ".\dist\Neo Studio\Neo Studio.exe" --self-test
+      - name: Package portable ZIP
+        shell: pwsh
+        run: Compress-Archive -Path "dist/Neo Studio/*" -DestinationPath "Neo_Studio_Windows_x64.zip" -CompressionLevel Optimal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Neo_Studio_Windows_x64
+          path: Neo_Studio_Windows_x64.zip
+          if-no-files-found: error

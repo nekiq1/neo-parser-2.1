@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+settings.json
+sent.json
+neo_crm.sqlite3*
+databases/*.xlsx
+websites/*
+logs/*
+browsers/*
+sessions/telegram/*
+import_temp/*
+dist/
+build/
+*.spec
